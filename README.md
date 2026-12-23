@@ -1,0 +1,40 @@
+# Monitor
+
+Muestra en una esquina de la pantalla los FPS y el uso y la temperatura de los componentes, al estilo de MSI
+Afterburner. Se elige qué datos aparecen. Hecho en Rust, para Windows 10 y 11.
+
+| Componente | Datos |
+| --- | --- |
+| Fotogramas | FPS, tiempo por fotograma, 1 % más bajo |
+| Gráfica (NVIDIA) | temperatura, uso, frecuencia, consumo, memoria |
+| Procesador | temperatura, uso, frecuencia |
+| Memoria | uso, GB ocupados |
+| Disco del sistema | temperatura, uso |
+
+## Uso
+
+```powershell
+cargo build --release
+.\target\release\monitor.exe
+```
+
+Pide permisos de administrador porque Windows los exige para medir los FPS y leer la temperatura de la CPU.
+Con `--sin-admin` se abre sin ellos y esos datos salen como `--`.
+
+- **Ctrl+Alt+O** muestra u oculta el panel.
+- Al minimizar los ajustes, el panel sigue. Al cerrarlos, la app termina.
+- La configuración se guarda en `%APPDATA%\Monitor\config.toml`.
+
+## Límites
+
+- La temperatura de la CPU se lee por la interfaz de Lenovo (probado en un LOQ 15IAX9). En otras marcas sale `--`.
+- La gráfica tiene que ser NVIDIA. No se leen las AMD ni las Intel.
+- El panel es una ventana normal: en pantalla completa exclusiva no se ve. Hay que usar ventana sin bordes.
+- Los FPS son los del programa en primer plano. En los navegadores no salen, porque dibujan desde otro proceso.
+
+## Cómo funciona
+
+Los FPS se cuentan con los eventos que emite Windows (ETW) cada vez que un programa presenta un fotograma, sin
+inyectar nada en el juego. La gráfica se lee con NVML y el resto con contadores de Windows. No usa la red.
+
+Licencia [MIT](LICENSE).
