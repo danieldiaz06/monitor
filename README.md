@@ -33,6 +33,15 @@ Con `--sin-admin` se abre sin ellos y esos datos salen como `--`.
 - Al minimizar los ajustes, el panel sigue. Al cerrarlos, la app termina.
 - La configuración se guarda en `%APPDATA%\Monitor\config.toml`.
 
+## Con Juegos
+
+El modo consola de Juegos, mi biblioteca de juegos, enseña estos datos y cambia los ajustes del panel.
+Monitor publica las lecturas en memoria compartida (solo lectura para las demás apps) y aplica los cambios de
+`config.toml` al momento. Con `--fondo` se abre con los ajustes minimizados.
+
+El instalador crea una tarea programada sin horario, **Monitor**, para que Juegos pueda abrirlo sin el aviso de
+administrador. `-Desinstalar` también la quita.
+
 ## Límites
 
 - La temperatura de la CPU se lee por la interfaz de Lenovo (probado en un LOQ 15IAX9). En otras marcas sale `--`.

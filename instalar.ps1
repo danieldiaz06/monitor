@@ -3,6 +3,7 @@ param([switch]$Desinstalar, [switch]$Copiar)
 $ErrorActionPreference = 'Stop'
 $destino = Join-Path $env:ProgramFiles 'Monitor'
 $exe = Join-Path $destino 'monitor.exe'
+$tarea = 'Monitor'
 $acceso = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Monitor.lnk'
 
 if (-not ($Desinstalar -or $Copiar)) {
@@ -22,6 +23,7 @@ if (-not $yo.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
 
 Get-Process monitor -ErrorAction SilentlyContinue | Where-Object Path -eq $exe | ForEach-Object { $_ | Stop-Process -Force; $_.WaitForExit() }
 if ($Desinstalar) {
+    Unregister-ScheduledTask -TaskName $tarea -Confirm:$false -ErrorAction SilentlyContinue
     Remove-Item $acceso, $exe -Force -ErrorAction SilentlyContinue
     if (Test-Path $destino) { Remove-Item $destino }
     return
@@ -33,3 +35,10 @@ $l.TargetPath = $exe
 $l.WorkingDirectory = $destino
 $l.Description = 'FPS, uso y temperatura de los componentes'
 $l.Save()
+
+# Tarea sin horario: deja que Juegos abra Monitor sin el aviso de administrador, que no se puede aceptar con un mando.
+$quien = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+Register-ScheduledTask -TaskName $tarea -Force -Description 'Abre Monitor en segundo plano cuando lo pide Juegos.' `
+    -Action (New-ScheduledTaskAction -Execute $exe -Argument '--fondo' -WorkingDirectory $destino) `
+    -Principal (New-ScheduledTaskPrincipal -UserId $quien -LogonType Interactive -RunLevel Highest) `
+    -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit 0 -Priority 5) | Out-Null

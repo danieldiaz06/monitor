@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::SystemTime;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
 pub enum Metrica {
@@ -118,22 +119,32 @@ impl Config {
         Some(PathBuf::from(std::env::var_os("APPDATA")?).join("Monitor").join("config.toml"))
     }
 
+    /// Fecha del archivo, para enterarse de los cambios que hace otra app.
+    pub fn fecha() -> Option<SystemTime> {
+        std::fs::metadata(Self::ruta()?).ok()?.modified().ok()
+    }
+
     pub fn cargar() -> Self {
-        let mut c: Self = Self::ruta()
-            .and_then(|r| std::fs::read_to_string(r).ok())
-            .and_then(|t| toml::from_str(&t).ok())
-            .unwrap_or_default();
+        Self::leer().unwrap_or_default()
+    }
+
+    /// `None` si el archivo no existe o no se entiende.
+    pub fn leer() -> Option<Self> {
+        let mut c: Self = toml::from_str(&std::fs::read_to_string(Self::ruta()?).ok()?).ok()?;
         // El archivo se puede editar a mano: se acotan los valores.
         c.tamano = if c.tamano.is_finite() { c.tamano.clamp(10.0, 40.0) } else { 16.0 };
         c.fondo = if c.fondo.is_finite() { c.fondo.clamp(0.0, 100.0) } else { 55.0 };
         c.intervalo_ms = c.intervalo_ms.clamp(250, 5000);
-        c
+        Some(c)
     }
 
     pub fn guardar(&self) -> std::io::Result<()> {
         let ruta = Self::ruta().ok_or(std::io::ErrorKind::NotFound)?;
         std::fs::create_dir_all(ruta.parent().unwrap())?;
-        std::fs::write(ruta, toml::to_string_pretty(self).map_err(std::io::Error::other)?)
+        // Se cambia de golpe: nadie debe leerlo a medio escribir.
+        let nuevo = ruta.with_extension("nuevo");
+        std::fs::write(&nuevo, toml::to_string_pretty(self).map_err(std::io::Error::other)?)?;
+        std::fs::rename(nuevo, ruta)
     }
 }
 

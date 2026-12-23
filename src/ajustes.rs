@@ -12,10 +12,11 @@ pub struct Ajustes {
     datos: Arc<Compartido>,
     error: Option<String>,
     por_guardar: bool,
+    por_minimizar: bool,
 }
 
 impl Ajustes {
-    pub fn nuevo(cc: &eframe::CreationContext, datos: Arc<Compartido>) -> Self {
+    pub fn nuevo(cc: &eframe::CreationContext, datos: Arc<Compartido>, de_fondo: bool) -> Self {
         let ctx = &cc.egui_ctx;
         ctx.set_theme(egui::Theme::Dark);
         if let Ok(b) = std::fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
@@ -32,7 +33,7 @@ impl Ajustes {
             s.visuals.panel_fill = Color32::from_rgb(24, 26, 29);
             s.visuals.selection.bg_fill = Color32::from_rgb(38, 92, 150);
         });
-        Self { datos, error: None, por_guardar: false }
+        Self { datos, error: None, por_guardar: false, por_minimizar: de_fondo }
     }
 }
 
@@ -49,6 +50,9 @@ fn opcion(ui: &mut egui::Ui, nombre: &str, control: impl FnOnce(&mut egui::Ui)) 
 impl eframe::App for Ajustes {
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         ui.ctx().request_repaint_after(Duration::from_millis(250));
+        if std::mem::take(&mut self.por_minimizar) {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
         let antes = self.datos.config.lock().unwrap().clone();
         let mut c = antes.clone();
         let lecturas = self.datos.lecturas.lock().unwrap().clone();

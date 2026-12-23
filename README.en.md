@@ -23,6 +23,12 @@ remove it.
 It asks for administrator rights, which Windows requires to measure FPS and read the CPU temperature.
 **Ctrl+Alt+O** shows or hides the overlay. Minimise the settings window to keep the overlay; closing it quits.
 
+## With Juegos
+
+The console mode of Juegos, my games library, shows these values and changes
+the overlay settings. The installer adds an on-demand scheduled task, **Monitor**, so Juegos can open it without the
+administrator prompt. `-Desinstalar` removes it too.
+
 ## Limits
 
 - CPU temperature uses Lenovo's interface (tested on a LOQ 15IAX9). Other brands show `--`.

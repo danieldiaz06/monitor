@@ -1,6 +1,7 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
 mod ajustes;
+mod compartir;
 mod datos;
 mod fps;
 mod panel;
@@ -18,9 +19,10 @@ use windows::core::{HSTRING, PCWSTR, w};
 pub const TITULO: &str = "Monitor de rendimiento";
 
 /// Vuelve a abrir la app con permisos de administrador. Devuelve `false` si no se aceptan.
-fn elevar() -> bool {
+fn elevar(de_fondo: bool) -> bool {
     let Ok(exe) = std::env::current_exe() else { return false };
-    let r = unsafe { ShellExecuteW(None, w!("runas"), &HSTRING::from(exe.as_os_str()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    let argumentos = if de_fondo { w!("--fondo") } else { PCWSTR::null() };
+    let r = unsafe { ShellExecuteW(None, w!("runas"), &HSTRING::from(exe.as_os_str()), argumentos, PCWSTR::null(), SW_SHOWNORMAL) };
     r.0 as usize > 32
 }
 
@@ -43,12 +45,17 @@ fn icono() -> eframe::egui::IconData {
 fn main() -> eframe::Result {
     // Los FPS y la temperatura de la CPU solo se pueden leer como administrador.
     let limitado = std::env::args().any(|a| a == "--sin-admin");
-    if !limitado && !unsafe { IsUserAnAdmin() }.as_bool() && elevar() {
+    // Con los ajustes minimizados: así la abre Juegos.
+    let de_fondo = std::env::args().any(|a| a == "--fondo");
+    if !limitado && !unsafe { IsUserAnAdmin() }.as_bool() && elevar(de_fondo) {
         return Ok(());
     }
 
     let mutex = unsafe { CreateMutexW(None, false, w!("MonitorDeRendimiento")) };
     if mutex.is_err() || unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+        if de_fondo {
+            return Ok(());
+        }
         unsafe {
             if let Ok(h) = FindWindowW(None, &HSTRING::from(TITULO)) {
                 let _ = ShowWindow(h, SW_RESTORE);
@@ -68,11 +75,12 @@ fn main() -> eframe::Result {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_inner_size([410.0, 820.0])
             .with_min_inner_size([360.0, 360.0])
+            .with_active(!de_fondo)
             .with_icon(icono()),
         ..Default::default()
     };
     let d = datos.clone();
-    let r = eframe::run_native(TITULO, opciones, Box::new(move |cc| Ok(Box::new(ajustes::Ajustes::nuevo(cc, d)))));
+    let r = eframe::run_native(TITULO, opciones, Box::new(move |cc| Ok(Box::new(ajustes::Ajustes::nuevo(cc, d, de_fondo)))));
 
     // Se espera al lector porque al terminar cierra la sesión de eventos de Windows.
     datos.salir.store(true, Ordering::Release);

@@ -1,5 +1,6 @@
 //! Panel superpuesto: una ventana transparente que no recibe el ratón ni el foco.
 
+use crate::compartir::{Integracion, integracion};
 use crate::datos::{Compartido, Config, Esquina, GRUPOS, Lecturas};
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -67,6 +68,7 @@ struct Panel {
     datos: Arc<Compartido>,
     version: u64,
     monitor: HMONITOR,
+    integrado: bool,
 }
 
 impl Panel {
@@ -86,7 +88,7 @@ impl Panel {
             lienzo.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             let letras = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let dc = CreateCompatibleDC(None);
-            Ok(Self { hwnd, dc, lienzo, letras, datos, version: 0, monitor: HMONITOR::default() })
+            Ok(Self { hwnd, dc, lienzo, letras, datos, version: 0, monitor: HMONITOR::default(), integrado: false })
         }
     }
 
@@ -95,14 +97,16 @@ impl Panel {
             let delante = GetForegroundWindow();
             let monitor = MonitorFromWindow(delante, MONITOR_DEFAULTTOPRIMARY);
             let version = self.datos.version.load(Ordering::Acquire);
-            if version == self.version && monitor == self.monitor {
+            let integrado = integracion(delante) != Integracion::Ninguna;
+            if version == self.version && monitor == self.monitor && integrado == self.integrado {
                 return;
             }
             self.version = version;
             self.monitor = monitor;
+            self.integrado = integrado;
             let config = self.datos.config.lock().unwrap().clone();
             let trozos = componer(&config, &self.datos.lecturas.lock().unwrap());
-            if !config.visible || trozos.is_empty() || self.pintar(&config, &trozos).is_err() {
+            if !config.visible || integrado || trozos.is_empty() || self.pintar(&config, &trozos).is_err() {
                 let _ = ShowWindow(self.hwnd, SW_HIDE);
                 return;
             }

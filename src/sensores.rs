@@ -1,12 +1,13 @@
 //! Lectura periódica de los componentes.
 
-use crate::datos::{Compartido, GRUPOS, Lecturas, Metrica};
+use crate::compartir::{Integracion, Publicador, integracion};
+use crate::datos::{Compartido, Config, GRUPOS, Lecturas, Metrica};
 use crate::fps::Contador;
 use nvml_wrapper::Nvml;
 use nvml_wrapper::enum_wrappers::device::{Clock, TemperatureSensor};
 use std::collections::BTreeSet;
 use std::mem::size_of;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Storage::FileSystem::*;
 use windows::Win32::System::Com::*;
@@ -263,15 +264,44 @@ fn leer_gpu(nvml: &Nvml, l: &mut Lecturas) {
 
 fn pid_en_primer_plano() -> Option<u32> {
     let mut pid = 0;
-    unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid)) };
+    let delante = unsafe { GetForegroundWindow() };
+    // La app que muestra los datos quiere los FPS del juego, no los suyos.
+    if integracion(delante) != Integracion::Ninguna {
+        return None;
+    }
+    unsafe { GetWindowThreadProcessId(delante, Some(&mut pid)) };
     (pid != 0 && pid != std::process::id()).then_some(pid)
+}
+
+fn integrado() -> Integracion {
+    integracion(unsafe { GetForegroundWindow() })
 }
 
 fn ajustes_a_la_vista() -> bool {
     unsafe { FindWindowW(None, &HSTRING::from(crate::TITULO)).is_ok_and(|h| !IsIconic(h).as_bool()) }
 }
 
+/// Aplica los cambios que otra app haya hecho en el archivo de configuración.
+fn recargar(c: &Compartido, fecha: &mut Option<SystemTime>) -> bool {
+    let actual = Config::fecha();
+    if actual == *fecha {
+        return false;
+    }
+    let mut g = c.config.lock().unwrap();
+    let Some(nueva) = Config::leer() else { return false };
+    *fecha = actual;
+    if nueva == *g {
+        return false;
+    }
+    *g = nueva;
+    drop(g);
+    c.avisar();
+    true
+}
+
 pub fn bucle(c: &Compartido) {
+    let publicador = Publicador::nuevo();
+    let mut fecha = Config::fecha();
     let unidad = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
     let pdh = Pdh::nuevo(&unidad);
     let lenovo = Lenovo::nuevo().ok();
@@ -288,13 +318,14 @@ pub fn bucle(c: &Compartido) {
 
     while !c.saliendo() {
         let inicio = Instant::now();
+        let modo = integrado();
         let (pedidas, intervalo) = {
             let g = c.config.lock().unwrap();
             // Con los ajustes abiertos se lee todo; si no, solo lo elegido. Así, por ejemplo,
             // no se despierta la gráfica dedicada si no se muestra nada suyo.
-            let p: BTreeSet<Metrica> = if ajustes_a_la_vista() {
+            let p: BTreeSet<Metrica> = if modo == Integracion::Todo || ajustes_a_la_vista() {
                 GRUPOS.iter().flat_map(|g| g.metricas).copied().collect()
-            } else if g.visible {
+            } else if g.visible || modo == Integracion::SinPanel {
                 g.metricas.clone()
             } else {
                 BTreeSet::new()
@@ -350,10 +381,16 @@ pub fn bucle(c: &Compartido) {
             }
         }
 
+        if let Some(p) = &publicador {
+            p.publicar(&l);
+        }
         *c.lecturas.lock().unwrap() = l;
         c.avisar();
         while inicio.elapsed() < intervalo && !c.saliendo() {
             std::thread::sleep(Duration::from_millis(50).min(intervalo.saturating_sub(inicio.elapsed())));
+            if recargar(c, &mut fecha) || integrado() != modo {
+                break;
+            }
         }
     }
 }
