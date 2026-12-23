@@ -35,7 +35,7 @@ Con `--sin-admin` se abre sin ellos y esos datos salen como `--`.
 
 ## Con Juegos
 
-El modo consola de Juegos, mi biblioteca de juegos, enseña estos datos y cambia los ajustes del panel.
+El modo consola de [Juegos](https://github.com/danieldiaz06/juegos), mi biblioteca de juegos, enseña estos datos y cambia los ajustes del panel.
 Monitor publica las lecturas en memoria compartida (solo lectura para las demás apps) y aplica los cambios de
 `config.toml` al momento. Con `--fondo` se abre con los ajustes minimizados.
 
