@@ -1,0 +1,35 @@
+# Monitor
+
+[Leer en español](README.md)
+
+Shows FPS plus component usage and temperatures in a corner of the screen, in the style of MSI Afterburner. You choose
+what is displayed. Written in Rust for Windows 10 and 11. The interface is in Spanish.
+
+It covers frames (FPS, frame time, 1% low), NVIDIA GPU, CPU, memory and system disk.
+
+## Install
+
+You need [Rust](https://rustup.rs). From the project folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\instalar.ps1
+```
+
+This builds the app, copies it to Program Files and adds **Monitor** to the Start menu. Run it with `-Desinstalar` to
+remove it.
+
+## Use
+
+It asks for administrator rights, which Windows requires to measure FPS and read the CPU temperature.
+**Ctrl+Alt+O** shows or hides the overlay. Minimise the settings window to keep the overlay; closing it quits.
+
+## Limits
+
+- CPU temperature uses Lenovo's interface (tested on a LOQ 15IAX9). Other brands show `--`.
+- NVIDIA GPUs only.
+- The overlay is not visible in exclusive fullscreen; use borderless windowed mode.
+- Browsers show no FPS, because they draw from another process.
+
+FPS are counted from Windows events (ETW), with nothing injected into the game. It does not use the network.
+
+[MIT](LICENSE) license.

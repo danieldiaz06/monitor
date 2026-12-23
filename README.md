@@ -1,5 +1,7 @@
 # Monitor
 
+[Read in English](README.en.md)
+
 Muestra en una esquina de la pantalla los FPS y el uso y la temperatura de los componentes, al estilo de MSI
 Afterburner. Se elige qué datos aparecen. Hecho en Rust, para Windows 10 y 11.
 
@@ -11,12 +13,18 @@ Afterburner. Se elige qué datos aparecen. Hecho en Rust, para Windows 10 y 11.
 | Memoria | uso, GB ocupados |
 | Disco del sistema | temperatura, uso |
 
-## Uso
+## Instalación
+
+Hace falta [Rust](https://rustup.rs). Desde la carpeta del proyecto:
 
 ```powershell
-cargo build --release
-.\target\release\monitor.exe
+powershell -ExecutionPolicy Bypass -File .\instalar.ps1
 ```
+
+Compila la app, la copia en Archivos de programa y la añade al menú Inicio como **Monitor**. Para quitarla, el mismo
+comando con `-Desinstalar`.
+
+## Uso
 
 Pide permisos de administrador porque Windows los exige para medir los FPS y leer la temperatura de la CPU.
 Con `--sin-admin` se abre sin ellos y esos datos salen como `--`.
