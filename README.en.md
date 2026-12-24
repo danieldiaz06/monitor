@@ -9,14 +9,21 @@ It covers frames (FPS, frame time, 1% low), NVIDIA GPU, CPU, memory and system d
 
 ## Install
 
+1. **[Download Monitor.zip](https://github.com/danieldiaz06/monitor/releases/latest/download/Monitor.zip)** and extract it to a folder.
+2. Open `Instalar.cmd`. It asks for administrator permission once.
+
+The app goes to Program Files and appears in the Start menu as **Monitor**. It is not signed, so Windows may warn you
+before opening it. To remove it, open `Desinstalar.cmd`.
+
+### From source
+
 You need [Rust](https://rustup.rs). From the project folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\instalar.ps1
 ```
 
-This builds the app, copies it to Program Files and adds **Monitor** to the Start menu. Run it with `-Desinstalar` to
-remove it.
+This builds the app and installs it the same way. Run it with `-Desinstalar` to remove it.
 
 ## Use
 

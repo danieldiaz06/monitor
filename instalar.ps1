@@ -1,12 +1,15 @@
-﻿# Compila Monitor y lo instala en Archivos de programa, con acceso en el menú Inicio.
+﻿# Instala Monitor en Archivos de programa, con acceso en el menú Inicio.
+# En el ZIP de la descarga monitor.exe viene al lado; desde el código fuente, se compila.
 param([switch]$Desinstalar, [switch]$Copiar)
 $ErrorActionPreference = 'Stop'
 $destino = Join-Path $env:ProgramFiles 'Monitor'
 $exe = Join-Path $destino 'monitor.exe'
 $tarea = 'Monitor'
+$hecho = Join-Path $PSScriptRoot 'monitor.exe'
+$origen = if (Test-Path $hecho) { $hecho } else { Join-Path $PSScriptRoot 'target\release\monitor.exe' }
 $acceso = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Monitor.lnk'
 
-if (-not ($Desinstalar -or $Copiar)) {
+if (-not ($Desinstalar -or $Copiar -or (Test-Path $hecho))) {
     Push-Location $PSScriptRoot
     try { cargo build --release } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'No se ha podido compilar.' }
@@ -29,7 +32,8 @@ if ($Desinstalar) {
     return
 }
 New-Item -ItemType Directory -Force $destino | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'target\release\monitor.exe') $exe -Force
+Copy-Item $origen $exe -Force
+Unblock-File $exe
 $l = (New-Object -ComObject WScript.Shell).CreateShortcut($acceso)
 $l.TargetPath = $exe
 $l.WorkingDirectory = $destino

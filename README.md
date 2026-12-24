@@ -15,14 +15,21 @@ Afterburner. Se elige qué datos aparecen. Hecho en Rust, para Windows 10 y 11.
 
 ## Instalación
 
+1. **[Descarga Monitor.zip](https://github.com/danieldiaz06/monitor/releases/latest/download/Monitor.zip)** y extráelo en una carpeta.
+2. Abre `Instalar.cmd`. Pide permiso de administrador una vez.
+
+La app se copia en Archivos de programa y aparece en el menú Inicio como **Monitor**. Como no está firmada, Windows
+puede avisar antes de abrirla. Para quitarla, abre `Desinstalar.cmd`.
+
+### Desde el código fuente
+
 Hace falta [Rust](https://rustup.rs). Desde la carpeta del proyecto:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\instalar.ps1
 ```
 
-Compila la app, la copia en Archivos de programa y la añade al menú Inicio como **Monitor**. Para quitarla, el mismo
-comando con `-Desinstalar`.
+Compila la app y la instala igual. Para quitarla, el mismo comando con `-Desinstalar`.
 
 ## Uso
 
