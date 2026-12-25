@@ -116,7 +116,14 @@ impl Default for Config {
 
 impl Config {
     fn ruta() -> Option<PathBuf> {
-        Some(PathBuf::from(std::env::var_os("APPDATA")?).join("Monitor").join("config.toml"))
+        #[cfg(windows)]
+        let base = PathBuf::from(std::env::var_os("APPDATA")?).join("Monitor");
+        #[cfg(not(windows))]
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".config")))?
+            .join("monitor");
+        Some(base.join("config.toml"))
     }
 
     /// Fecha del archivo, para enterarse de los cambios que hace otra app.

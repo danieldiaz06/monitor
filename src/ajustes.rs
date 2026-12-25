@@ -1,7 +1,9 @@
 //! Ventana de ajustes: valores en directo y qué se muestra en el panel.
 
 use crate::datos::{Compartido, Esquina, GRUPOS};
-use eframe::egui::{self, Align, Color32, FontData, FontDefinitions, FontFamily, Layout, RichText};
+use eframe::egui::{self, Align, Color32, Layout, RichText};
+#[cfg(windows)]
+use eframe::egui::{FontData, FontDefinitions, FontFamily};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -19,6 +21,7 @@ impl Ajustes {
     pub fn nuevo(cc: &eframe::CreationContext, datos: Arc<Compartido>, de_fondo: bool) -> Self {
         let ctx = &cc.egui_ctx;
         ctx.set_theme(egui::Theme::Dark);
+        #[cfg(windows)]
         if let Ok(b) = std::fs::read(r"C:\Windows\Fonts\segoeui.ttf") {
             let mut f = FontDefinitions::default();
             f.font_data.insert("segoe".into(), Arc::new(FontData::from_owned(b)));
@@ -26,7 +29,7 @@ impl Ajustes {
             ctx.set_fonts(f);
         }
         ctx.all_styles_mut(|s| {
-            for (_, f) in s.text_styles.iter_mut() {
+            for f in s.text_styles.values_mut() {
                 f.size *= 1.1;
             }
             s.spacing.item_spacing = egui::vec2(8.0, 6.0);
@@ -136,6 +139,9 @@ impl eframe::App for Ajustes {
                 });
                 ui.add_space(4.0);
                 ui.label(RichText::new("Minimiza la ventana para seguir viendo el panel. Al cerrarla, se quita.").color(TENUE));
+                if crate::actualizar::lista() {
+                    ui.label(RichText::new("Versión nueva instalada: se usará la próxima vez que abras Monitor.").color(TENUE));
+                }
                 if let Some(e) = &self.error {
                     ui.colored_label(Color32::from_rgb(255, 107, 107), e);
                 }
