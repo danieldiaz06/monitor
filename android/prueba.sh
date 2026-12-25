@@ -10,7 +10,8 @@ adb logcat -c
 adb shell am start -W -n $P/.MainActivity
 sleep 3
 # Pulsa «Mostrar el panel» buscándolo en la pantalla.
-adb shell uiautomator dump /sdcard/v.xml > /dev/null
+# Con la pantalla en movimiento, a la primera no siempre sale.
+for _ in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/v.xml | grep -q dumped && break; sleep 1; done
 read -r a b c d < <(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep 'Mostrar el panel' | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
 adb shell input tap $(((a + c) / 2)) $(((b + d) / 2))
 sleep 3
