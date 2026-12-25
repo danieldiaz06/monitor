@@ -56,7 +56,7 @@ class Lector(private val c: Context) {
         pantalla?.let { r[Metrica.HERCIOS] = Lectura("%.0f Hz".format(it.refreshRate)) }
 
         // La del núcleo más rápido. Algunos fabricantes no dejan leerla.
-        nucleos.mapNotNull { f -> runCatching { f.readText().trim().toLong() }.getOrNull() }.maxOrNull()
+        nucleos.mapNotNull { f -> runCatching { f.readText().trim().toLong() }.getOrNull() }.maxOrNull()?.takeIf { it > 0 }
             ?.let { r[Metrica.CPU_MHZ] = Lectura("${it / 1000} MHz") }
         if (Build.VERSION.SDK_INT >= 29) {
             val n = energia.currentThermalStatus
