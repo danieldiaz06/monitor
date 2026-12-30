@@ -38,6 +38,7 @@ jobs:
           Compress-Archive monitor.exe, instalar.ps1, Instalar.cmd, Desinstalar.cmd, LICENSE Monitor.zip
       - uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: descarga-windows
           path: |
             monitor.exe
@@ -73,6 +74,7 @@ jobs:
           kill $p
       - uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: descarga-linux
           path: Monitor-x86_64
           if-no-files-found: error
@@ -123,11 +125,13 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
+          retention-days: 1
           name: capturas-android
           path: capturas
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
+          retention-days: 1
           name: descarga-android
           path: Monitor.apk
           if-no-files-found: error
