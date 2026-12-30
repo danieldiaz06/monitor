@@ -72,6 +72,8 @@ El modo consola de [Juegos](https://github.com/danieldiaz06/juegos), mi bibliote
 Monitor publica las lecturas en memoria compartida (solo lectura para las demás apps) y aplica los cambios de
 `config.toml` al momento. Con `--fondo` se abre con los ajustes minimizados.
 
+Mientras Juegos está abierta, el panel solo sale sobre el juego que esté delante. Si a Monitor lo abrió Juegos, se cierra con ella.
+
 El instalador crea una tarea programada sin horario, **Monitor**, para que Juegos pueda abrirlo sin el aviso de
 administrador. `-Desinstalar` también la quita.
 

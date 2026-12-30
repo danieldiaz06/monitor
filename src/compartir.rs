@@ -6,12 +6,13 @@
 use crate::datos::Lecturas;
 use std::fmt::Write;
 use std::sync::atomic::{AtomicU32, Ordering};
-use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, HLOCAL, HWND, INVALID_HANDLE_VALUE, LocalFree};
+use std::time::{Duration, Instant};
+use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, HLOCAL, HWND, INVALID_HANDLE_VALUE, LPARAM, LocalFree};
 use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
 use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
 use windows::Win32::System::Memory::*;
-use windows::Win32::UI::WindowsAndMessaging::GetPropW;
-use windows::core::{PCWSTR, w};
+use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetPropW};
+use windows::core::{BOOL, PCWSTR, w};
 
 const TAMANO: usize = 4096;
 const CABECERA: usize = 8;
@@ -32,6 +33,55 @@ pub fn integracion(ventana: HWND) -> Integracion {
         2 => Integracion::Todo,
         _ => Integracion::SinPanel,
     }
+}
+
+/// Propiedad de la ventana de Juegos: la ventana del juego que está delante, o 1 si no hay ninguno.
+const JUEGO: PCWSTR = w!("MonitorJuego");
+
+/// Sigue a la app Juegos, que es la que sabe qué ventanas son juegos.
+#[derive(Default)]
+pub struct Juegos {
+    ventana: HWND,
+    buscada: Option<Instant>,
+    perdida: Option<Instant>,
+}
+
+impl Juegos {
+    /// La ventana del juego activo (nula si no hay). `None` si Juegos no está abierta.
+    pub fn juego(&mut self) -> Option<HWND> {
+        let mut valor = unsafe { GetPropW(self.ventana, JUEGO) }.0;
+        if valor.is_null() && self.buscada.is_none_or(|t| t.elapsed() >= Duration::from_secs(1)) {
+            self.buscada = Some(Instant::now());
+            let abierta = !self.ventana.is_invalid();
+            let mut nueva = HWND::default();
+            let _ = unsafe { EnumWindows(Some(con_juego), LPARAM(&raw mut nueva as isize)) };
+            if !nueva.is_invalid() {
+                self.ventana = nueva;
+                self.perdida = None;
+                valor = unsafe { GetPropW(nueva, JUEGO) }.0;
+            } else if abierta {
+                self.perdida.get_or_insert_with(Instant::now);
+            }
+        }
+        match valor as usize {
+            0 => None,
+            1 => Some(HWND::default()),
+            _ => Some(HWND(valor)),
+        }
+    }
+
+    /// Estaba abierta y ya no. Se espera un poco por si solo se está reiniciando.
+    pub fn cerrada(&self) -> bool {
+        self.perdida.is_some_and(|t| t.elapsed() > Duration::from_secs(3))
+    }
+}
+
+unsafe extern "system" fn con_juego(h: HWND, salida: LPARAM) -> BOOL {
+    let encontrada = !unsafe { GetPropW(h, JUEGO) }.is_invalid();
+    if encontrada {
+        unsafe { *(salida.0 as *mut HWND) = h };
+    }
+    (!encontrada).into()
 }
 
 pub fn texto(l: &Lecturas) -> String {

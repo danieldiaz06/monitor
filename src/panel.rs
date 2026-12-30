@@ -1,6 +1,6 @@
 //! Panel superpuesto: una ventana transparente que no recibe el ratón ni el foco.
 
-use crate::compartir::{Integracion, integracion};
+use crate::compartir::{Integracion, Juegos, integracion};
 use crate::composicion::{Trozo, componer};
 use crate::datos::{Compartido, Config, Esquina};
 use std::cell::RefCell;
@@ -15,12 +15,32 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
+use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::core::{Result, w};
+use windows::core::{BOOL, HSTRING, Result, w};
 
 fn color(rgb: u32, a: f32) -> D2D1_COLOR_F {
     let c = |d: u32| ((rgb >> d) & 0xFF) as f32 / 255.0;
     D2D1_COLOR_F { r: c(16), g: c(8), b: c(0), a }
+}
+
+/// Cierra la app como con la X de los ajustes. Se mira el proceso porque Windows tiene otra ventana con ese título.
+fn cerrar_app() {
+    unsafe extern "system" fn cerrar(h: HWND, _: LPARAM) -> BOOL {
+        let mut pid = 0;
+        let mut titulo = [0; 64];
+        unsafe {
+            GetWindowThreadProcessId(h, Some(&mut pid));
+            if pid == GetCurrentProcessId() {
+                let n = GetWindowTextW(h, &mut titulo) as usize;
+                if titulo[..n] == *HSTRING::from(crate::TITULO) {
+                    let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0));
+                }
+            }
+        }
+        true.into()
+    }
+    let _ = unsafe { EnumWindows(Some(cerrar), LPARAM(0)) };
 }
 
 struct Panel {
@@ -31,7 +51,10 @@ struct Panel {
     datos: Arc<Compartido>,
     version: u64,
     monitor: HMONITOR,
-    integrado: bool,
+    oculto: bool,
+    juegos: Juegos,
+    /// La ha abierto Juegos: se cierra con ella.
+    de_juegos: bool,
 }
 
 impl Panel {
@@ -51,7 +74,7 @@ impl Panel {
             lienzo.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             let letras = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let dc = CreateCompatibleDC(None);
-            Ok(Self { hwnd, dc, lienzo, letras, datos, version: 0, monitor: HMONITOR::default(), integrado: false })
+            Ok(Self { hwnd, dc, lienzo, letras, datos, version: 0, monitor: HMONITOR::default(), oculto: false, juegos: Juegos::default(), de_juegos: std::env::args().any(|a| a == "--fondo") })
         }
     }
 
@@ -60,16 +83,22 @@ impl Panel {
             let delante = GetForegroundWindow();
             let monitor = MonitorFromWindow(delante, MONITOR_DEFAULTTOPRIMARY);
             let version = self.datos.version.load(Ordering::Acquire);
-            let integrado = integracion(delante) != Integracion::Ninguna;
-            if version == self.version && monitor == self.monitor && integrado == self.integrado {
+            // Con Juegos abierta, el panel solo sale sobre el juego.
+            let fuera = self.juegos.juego().is_some_and(|j| j.is_invalid() || j != delante);
+            if self.de_juegos && self.juegos.cerrada() {
+                self.de_juegos = false;
+                cerrar_app();
+            }
+            let oculto = fuera || integracion(delante) != Integracion::Ninguna;
+            if version == self.version && monitor == self.monitor && oculto == self.oculto {
                 return;
             }
             self.version = version;
             self.monitor = monitor;
-            self.integrado = integrado;
+            self.oculto = oculto;
             let config = self.datos.config.lock().unwrap().clone();
             let trozos = componer(&config, &self.datos.lecturas.lock().unwrap());
-            if !config.visible || integrado || trozos.is_empty() || self.pintar(&config, &trozos).is_err() {
+            if !config.visible || oculto || trozos.is_empty() || self.pintar(&config, &trozos).is_err() {
                 let _ = ShowWindow(self.hwnd, SW_HIDE);
                 return;
             }

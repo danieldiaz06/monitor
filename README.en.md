@@ -55,7 +55,8 @@ On Windows it asks for administrator rights, which Windows requires to measure F
 ## With Juegos (Windows)
 
 The console mode of [Juegos](https://github.com/danieldiaz06/juegos), my games library, shows these values and changes
-the overlay settings. The installer adds an on-demand scheduled task, **Monitor**, so Juegos can open it without the
+the overlay settings. While Juegos is open, the overlay only shows over the game in front. If Juegos opened Monitor, both
+close together. The installer adds an on-demand scheduled task, **Monitor**, so Juegos can open it without the
 administrator prompt. `-Desinstalar` removes it too.
 
 ## Limits
