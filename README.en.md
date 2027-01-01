@@ -3,10 +3,9 @@
 [Leer en español](README.md)
 
 Shows FPS plus component usage and temperatures in a corner of the screen, in the style of MSI Afterburner. You choose
-what is displayed. For Windows 10/11 and Linux (Rust) and Android (Kotlin, no libraries). The interface is in Spanish.
+what is displayed. For Windows 10/11 and Linux, written in Rust. The interface is in Spanish.
 
-It covers frames (FPS, frame time, 1% low), NVIDIA GPU (AMD too on Linux), CPU, memory and system disk. On Android: display
-refresh rate, CPU frequency and thermal status, memory, battery and network speed.
+It covers frames (FPS, frame time, 1% low), NVIDIA GPU (AMD too on Linux), CPU, memory and system disk.
 
 ## Install on Windows
 
@@ -34,18 +33,10 @@ This builds the app and installs it the same way. Run it with `-Desinstalar` to 
 No administrator rights needed. It requires glibc 2.35 or later and, on Wayland, XWayland. `--leer` prints one reading in
 the terminal, to see which values your computer provides.
 
-## Install on Android
-
-**[Download Monitor.apk](https://github.com/danieldiaz06/monitor/releases/latest/download/Monitor.apk)** (Android 8 or later) and open it. The first time you show the
-overlay, Android asks for permission to draw over other apps.
-
-![Monitor on Android: settings and overlay](docs/android.png)
-
 ## Automatic updates
 
 When it opens and every 6 hours it checks this repository's releases, downloads a new version, verifies its SHA-256 and
-uses it the next time you open Monitor. Linux needs `curl`. On Android the first update asks for permission; from
-Android 12 on, later ones install themselves. It connects to GitHub for that and sends no data.
+uses it the next time you open Monitor. Linux needs `curl`. It connects to GitHub for that and sends no data.
 
 ## Use
 
@@ -65,7 +56,6 @@ administrator prompt. `-Desinstalar` removes it too.
 - Windows: NVIDIA GPUs only. Linux: no Intel GPUs.
 - Linux: FPS of the active window if it uses X11 or XWayland, as Steam and Proton games do. Native Wayland programs cannot
   be measured. Tested on a virtual display, not on every desktop.
-- Android does not let an app measure the FPS, GPU or CPU usage of others.
 - The overlay is not visible in exclusive fullscreen; use borderless windowed mode.
 - Browsers show no FPS, because they draw from another process.
 

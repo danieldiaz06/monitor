@@ -3,9 +3,7 @@
 [Read in English](README.en.md)
 
 Muestra en una esquina de la pantalla los FPS y el uso y la temperatura de los componentes, al estilo de MSI
-Afterburner. Se elige qué datos aparecen. Para Windows 10/11 y Linux (en Rust) y para Android (en Kotlin, sin librerías).
-
-En Windows y Linux:
+Afterburner. Se elige qué datos aparecen. Para Windows 10/11 y Linux, en Rust.
 
 | Componente | Datos |
 | --- | --- |
@@ -14,9 +12,6 @@ En Windows y Linux:
 | Procesador | temperatura, uso, frecuencia |
 | Memoria | uso, GB ocupados |
 | Disco del sistema | temperatura, uso |
-
-En Android: frecuencia de la pantalla, frecuencia y estado térmico del procesador, memoria, batería (temperatura, carga y
-consumo) y velocidad de la red.
 
 ## Instalación en Windows
 
@@ -44,18 +39,11 @@ Compila la app y la instala igual. Para quitarla, el mismo comando con `-Desinst
 No hacen falta permisos de administrador. Necesita glibc 2.35 o posterior (Ubuntu 22.04, Debian 12, Fedora 36, Arch…) y,
 en Wayland, XWayland. `./Monitor-x86_64 --leer` escribe una lectura en el terminal, para ver qué datos da tu equipo.
 
-## Instalación en Android
-
-**[Descarga Monitor.apk](https://github.com/danieldiaz06/monitor/releases/latest/download/Monitor.apk)** (Android 8 o posterior) y ábrelo. La primera vez que muestres el
-panel, Android pide permiso para ponerlo sobre las demás apps.
-
-![Monitor en Android: los ajustes y el panel](docs/android.png)
-
 ## Actualización automática
 
 Al abrirse y cada 6 horas, mira en las *Releases* de este repositorio si hay una versión nueva. Si la hay, la descarga,
-comprueba su SHA-256 y la usa la próxima vez que abras Monitor. En Linux necesita `curl`. En Android, la primera vez pide
-permiso; desde Android 12 las siguientes se instalan solas. Para eso se conecta a GitHub; no envía ningún dato.
+comprueba su SHA-256 y la usa la próxima vez que abras Monitor. En Linux necesita `curl`. Para eso se
+conecta a GitHub; no envía ningún dato.
 
 ## Uso
 
@@ -93,14 +81,12 @@ En Linux:
 - Las gráficas Intel no dan datos.
 - El panel y los FPS están probados en una pantalla virtual, no en un equipo con cada escritorio.
 
-En Android no se pueden medir los FPS, la gráfica ni el uso del procesador de otras apps: el sistema no lo permite.
-
 ## Cómo funciona
 
 En Windows los FPS se cuentan con los eventos que emite el sistema (ETW) cada vez que un programa presenta un fotograma, sin
 inyectar nada en el juego. La gráfica se lee con NVML y el resto con contadores de Windows.
 
 En Linux los cuenta la extensión Present de X11, que avisa de cada fotograma de una ventana. Lo demás sale de `/proc`,
-`/sys` y `nvidia-smi`. El código propio de Linux está en [`src/linux/`](src/linux) y el de Android en [`android/`](android).
+`/sys` y `nvidia-smi`. El código propio de Linux está en [`src/linux/`](src/linux).
 
 Licencia [MIT](LICENSE).
